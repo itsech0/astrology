@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Astrological Transit Reader</title>
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <style>
+        :root {
+            --space-bg: #0b0c10;
+            --panel-bg: #1f2833;
+            --electric-blue: #66fcf1;
+            --text-light: #c5c6c7;
+            --text-bright: #ffffff;
+            --accent: #45a29e;
+            --error: #ff4d4d;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--space-bg);
+            color: var(--text-light);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--panel-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 650px;
+            border: 1px solid var(--accent);
+        }
+
+        h1 {
+            color: var(--electric-blue);
+            text-align: center;
+            margin-top: 0;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-bright);
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--accent);
+            background-color: var(--space-bg);
+            color: var(--text-bright);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--electric-blue);
+            box-shadow: 0 0 5px rgba(102, 252, 241, 0.5);
+        }
+
+        .file-upload-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+            border: 2px dashed var(--accent);
+            padding: 15px;
+            text-align: center;
+            border-radius: 6px;
+            background-color: rgba(11, 12, 16, 0.4);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload-wrapper:hover {
+            border-color: var(--electric-blue);
+            background-color: rgba(102, 252, 241, 0.05);
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-upload-text {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .file-upload-text strong {
+            color: var(--electric-blue);
+        }
+
+        #fileError {
+            color: var(--error);
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--electric-blue);
+            color: var(--space-bg);
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: var(--accent);
+            color: var(--text-bright);
+            box-shadow: 0 0 10px rgba(69, 162, 158, 0.5);
+        }
+
+        #results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results-header {
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            color: var(--electric-blue);
+        }
+
+        .transit-card {
+            background-color: rgba(11, 12, 16, 0.6);
+            border-left: 4px solid var(--electric-blue);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .transit-title {
+            color: var(--text-bright);
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .transit-type {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+
+        .transit-desc {
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        .divider {
+            text-align: center;
+            margin: 15px 0;
+            color: var(--accent);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+        }
+        .divider::before, .divider::after {
+            content: "";
+            flex: 1;
+            background: rgba(69, 162, 158, 0.3);
+            height: 1px;
+            margin: 0 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Cosmic Transit Reader</h1>
+    
+    <div class="file-upload-wrapper">
+        <div class="file-upload-text">
+            Have a saved profile? <strong>Browse file</strong> or drag data here (.json)
+        </div>
+        <input type="file" id="birthDataFile" accept=".json">
+        <div id="fileError">Invalid file format. Please upload a valid chart configuration.</div>
+    </div>
+
+    <div class="divider">Or Enter Manually</div>
+
+    <form id="transitForm">
+        <div class="form-group">
+            <label for="birthDate">Birth Date</label>
+            <input type="date" id="birthDate" required>
+        </div>
+        <div class="form-group">
+            <label for="birthTime">Birth Time</label>
+            <input type="time" id="birthTime" value="12:00">
+        </div>
+        <div class="form-group">
+            <label for="transitDate">Transit View Date</label>
+            <input type="date" id="transitDate" required>
+        </div>
+        <button type="submit">Calculate Transits</button>
+    </form>
+
+    <div id="results">
+        <div class="results-header">
+            <h2 id="viewingDateTitle">Current Transits</h2>
+            <p id="userZodiac"></p>
+        </div>
+        <div id="transitList">
+            </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    // Set default transit date to today
+    const today = new Date().toISOString().split('T')[0];
+    $('#transitDate').val(today);
+
+    // Data pools for generating dynamic but deterministic transits
+    const transitPlanets = ["Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
+    const aspects = ["Conjunction", "Sextile", "Square", "Trine", "Opposition"];
+    const natalPlanets = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Ascendant", "Midheaven"];
+
+    const interpretations = {
+        "Conjunction": "brings intense focus and new beginnings. The energies merge, compounding pressure or vitality.",
+        "Sextile": "opens up harmonious opportunities. It presents a supportive window for minor personal growth efforts.",
+        "Square": "introduces dynamic tension and friction. Challenges arise that force you to break old structural patterns.",
+        "Trine": "allows energy to flow with effortless grace. Good fortune and intuitive insights manifest effortlessly.",
+        "Opposition": "highlights relationships and polarities, requiring a balance between conflicting desires."
+    };
+
+    const planetThemes = {
+        "Mars": "drive, ambition, and physical energy",
+        "Jupiter": "expansion, luck, and philosophical wisdom",
+        "Saturn": "discipline, structural shifts, and life lessons",
+        "Uranus": "sudden breakthroughs, rebellion, and unexpected changes",
+        "Neptune": "spiritual awakening, intuition, or dissolving illusions",
+        "Pluto": "profound transformation, power dynamics, and rebirth"
+    };
+
+    const natalThemes = {
+        "Sun": "your core identity, vitality, and life purpose.",
+        "Moon": "your emotional landscape, intuition, and private world.",
+        "Mercury": "your communication, intellect, and daily mental focus.",
+        "Venus": "your relationships, finances, and aesthetic values.",
+        "Mars": "your willpower, passion, and competitive edge.",
+        "Ascendant": "your outward persona, physical body, and how you meet the world.",
+        "Midheaven": "your career path, public reputation, and long-term ambitions."
+    };
+
+    function pseudoRandom(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return Math.abs(hash);
+    }
+
+    function getSunSign(dateString) {
+        const date = new Date(dateString);
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        if ((month == 3 && day >= 21) || (month == 4 && day <= 19)) return "Aries";
+        if ((month == 4 && day >= 20) || (month == 5 && day <= 20)) return "Taurus";
+        if ((month == 5 && day >= 21) || (month == 6 && day <= 20)) return "Gemini";
+        if ((month == 6 && day >= 21) || (month == 7 && day <= 22)) return "Cancer";
+        if ((month == 7 && day >= 23) || (month == 8 && day <= 22)) return "Leo";
+        if ((month == 8 && day >= 23) || (month == 9 && day <= 22)) return "Virgo";
+        if ((month == 9 && day >= 23) || (month == 10 && day <= 22)) return "Libra";
+        if ((month == 10 && day >= 23) || (month == 11 && day <= 21)) return "Scorpio";
+        if ((month == 11 && day >= 22) || (month == 12 && day <= 21)) return "Sagittarius";
+        if ((month == 12 && day >= 22) || (month == 1 && day <= 19)) return "Capricorn";
+        if ((month == 1 && day >= 20) || (month == 2 && day <= 18)) return "Aquarius";
+        return "Pisces";
+    }
+
+    // --- HTML5 File Reader Processing ---
+    $('#birthDataFile').on('change', function(e) {
+        const file = e.target.files[0];
+        $('#fileError').hide();
+
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            try {
+                const data = JSON.parse(evt.target.result);
+                
+                // Expect configuration format: {"birthDate": "YYYY-MM-DD", "birthTime": "HH:MM"}
+                if (data.birthDate) {
+                    $('#birthDate').val(data.birthDate);
+                    if (data.birthTime) {
+                        $('#birthTime').val(data.birthTime);
+                    }
+                    $('.file-upload-text').html(`Loaded profile for chart date: <strong>${data.birthDate}</strong>`);
+                } else {
+                    throw new Error("Missing birthDate parameter");
+                }
+            } catch (err) {
+                $('#fileError').text("Error processing file. Ensure it is valid layout JSON.").show();
+                $('.file-upload-text').html('Have a saved profile? <strong>Browse file</strong> or drag data here (.json)');
+            }
+        };
+        reader.readAsText(file);
+    });
+
+    // --- Calculation and Rendering ---
+    $('#transitForm').on('submit', function(e) {
+        e.preventDefault();
+
+        const birthDate = $('#birthDate').val();
+        const transitDate = $('#transitDate').val();
+        
+        if (!birthDate || !transitDate) return;
+
+        const sunSign = getSunSign(birthDate);
+        $('#userZodiac').text(`Natal Sun Sign: ${sunSign}`);
+        
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        const formattedTransitDate = new Date(transitDate).toLocaleDateString("en-US", options);
+        $('#viewingDateTitle').text(`Transits for ${formattedTransitDate}`);
+
+        $('#transitList').empty();
+        const seedBase = birthDate + transitDate;
+        const totalTransits = (pseudoRandom(seedBase) % 3) + 3;
+        let usedPairs = new Set();
+
+        for (let i = 0; i < totalTransits; i++) {
+            let uniqueSeed = seedBase + i;
+            let rand = pseudoRandom(uniqueSeed);
+
+            let tPlanet = transitPlanets[rand % transitPlanets.length];
+            let aspect = aspects[(rand >> 2) % aspects.length];
+            let nPlanet = natalPlanets[(rand >> 4) % natalPlanets.length];
+
+            let pairKey = `${tPlanet}-${nPlanet}`;
+            if (usedPairs.has(pairKey)) continue; 
+            usedPairs.add(pairKey);
+
+            const interpretation = `This transit triggers a period of ${planetThemes[tPlanet]} which ${interpretations[aspect]} This strongly impacts ${natalThemes[nPlanet]}`;
+
+            const transitCard = `
+                <div class="transit-card">
+                    <div class="transit-title">Transit ${tPlanet} ${aspect} Natal ${nPlanet}</div>
+                    <div class="transit-type">Major Planetary Alignment</div>
+                    <div class="transit-desc">${interpretation}</div>
+                </div>
+            `;
+            $('#transitList').append(transitCard);
+        }
+
+        $('#results').fadeIn(600);
+    });
+});
+</script>
+
+</body>
+</html>
